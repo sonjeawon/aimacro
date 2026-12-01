@@ -61,7 +61,9 @@ for d in $DEVICES; do
     "$ADB" -s "$d" shell settings put secure accessibility_enabled 1
 
     # 일련번호(adb serial)와 기기번호를 앱이 읽을 수 있게 저장
-    "$ADB" -s "$d" shell settings put global aimacro_serial "$d" >/dev/null 2>&1
+    sn=$("$ADB" -s "$d" shell getprop ril.serialnumber | tr -d '\r')
+    [ -z "$sn" ] && sn="$d"
+    "$ADB" -s "$d" shell settings put global aimacro_serial "$sn" >/dev/null 2>&1
     if [ -f /c/apk/numbers.txt ]; then
       no=$(tr -d '\r' < /c/apk/numbers.txt | awk -v s="$d" '$1==s{print $2; exit}')
       if [ -n "$no" ]; then
