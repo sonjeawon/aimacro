@@ -4,8 +4,6 @@
 #   curl -sL https://raw.githubusercontent.com/sonjeawon/aimacro/main/install_all.sh | bash
 #   -> GitHub에서 최신 APK를 받아서 연결된 모든 폰에 설치
 #   adb가 PATH에 없으면 앞에 ADB=/c/platform-tools/adb.exe 를 붙이기
-#   고유번호를 PC에서 한꺼번에 넣으려면 C:\apk\numbers.txt 에 "일련번호 고유번호" 를 한 줄씩
-#   (예: R58N12ABCDE 3)  -> 앱 화면/디스코드 로그에 그 번호가 나와요
 
 ADB="${ADB:-adb}"
 APK="${1:-}"
@@ -64,13 +62,6 @@ for d in $DEVICES; do
     sn=$("$ADB" -s "$d" shell getprop ril.serialnumber | tr -d '\r')
     [ -z "$sn" ] && sn="$d"
     "$ADB" -s "$d" shell settings put global aimacro_serial "$sn" >/dev/null 2>&1
-    if [ -f /c/apk/numbers.txt ]; then
-      no=$(tr -d '\r' < /c/apk/numbers.txt | awk -v s="$d" '$1==s{print $2; exit}')
-      if [ -n "$no" ]; then
-        "$ADB" -s "$d" shell settings put global aimacro_no "$no" >/dev/null 2>&1
-        echo "[$d] 고유번호 $no"
-      fi
-    fi
 
     # 홈으로 가기
     "$ADB" -s "$d" shell input keyevent KEYCODE_HOME
