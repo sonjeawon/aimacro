@@ -58,6 +58,8 @@ for d in $DEVICES; do
     "$ADB" -s "$d" shell appops set $PKG SYSTEM_ALERT_WINDOW allow >/dev/null 2>&1
     "$ADB" -s "$d" shell appops set $PKG REQUEST_INSTALL_PACKAGES allow >/dev/null 2>&1
     "$ADB" -s "$d" shell dumpsys deviceidle whitelist +$PKG >/dev/null 2>&1
+    # 화면 캡처 승인 창 안 뜨게 (업데이트해도 유지)
+    "$ADB" -s "$d" shell appops set $PKG PROJECT_MEDIA allow >/dev/null 2>&1
 
     # 접근성 켜기 (다른 앱 접근성은 그대로 유지)
     cur=$("$ADB" -s "$d" shell settings get secure enabled_accessibility_services | tr -d '\r')
