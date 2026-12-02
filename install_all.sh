@@ -3,6 +3,7 @@
 # 사용법 (Git Bash, 한 줄):
 #   curl -sL https://raw.githubusercontent.com/sonjeawon/aimacro/main/install_all.sh | bash
 #   -> GitHub에서 최신 APK를 받아서 연결된 모든 폰에 설치
+#   또는 install_all.bat 더블클릭 (같은 폴더의 aimacro*.apk 자동 사용)
 #   adb가 PATH에 없으면 앞에 ADB=/c/platform-tools/adb.exe 를 붙이기
 
 ADB="${ADB:-adb}"
@@ -10,6 +11,12 @@ APK="${1:-}"
 PKG=com.aismart.macro
 SVC=com.aismart.macro/com.aismart.macro.MacroService
 
+# 파일로 실행했으면 같은 폴더의 aimacro*.apk 중 가장 최신 파일을 자동으로 사용 (이름에 (1) 붙어도 됨)
+if [ -z "$APK" ] && [ -f "${BASH_SOURCE[0]:-}" ]; then
+  DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  APK="$(ls -t "$DIR"/aimacro*.apk 2>/dev/null | head -n 1)"
+  [ -n "$APK" ] && echo "APK 파일 사용: $APK"
+fi
 if [ -z "$APK" ]; then
   APK="${TEMP:-/tmp}/aimacro_latest.apk"
   echo "최신 APK 받는 중..."
