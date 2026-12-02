@@ -54,11 +54,10 @@ for d in $DEVICES; do
       exit 0
     fi
 
-    # 권한: 다른 앱 위에 표시, 앱 설치 허용(자동 업데이트용), 배터리 최적화 제외, 전화 상태
+    # 권한: 다른 앱 위에 표시, 앱 설치 허용(자동 업데이트용), 배터리 최적화 제외
     "$ADB" -s "$d" shell appops set $PKG SYSTEM_ALERT_WINDOW allow >/dev/null 2>&1
     "$ADB" -s "$d" shell appops set $PKG REQUEST_INSTALL_PACKAGES allow >/dev/null 2>&1
     "$ADB" -s "$d" shell dumpsys deviceidle whitelist +$PKG >/dev/null 2>&1
-    "$ADB" -s "$d" shell pm grant $PKG android.permission.READ_PHONE_STATE >/dev/null 2>&1
 
     # 접근성 켜기 (다른 앱 접근성은 그대로 유지)
     cur=$("$ADB" -s "$d" shell settings get secure enabled_accessibility_services | tr -d '\r')
