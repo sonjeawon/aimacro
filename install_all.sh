@@ -41,10 +41,16 @@ echo "대상 폰: $(echo "$DEVICES" | wc -l)대"
 for d in $DEVICES; do
   (
     echo "[$d] 설치 중..."
-    if "$ADB" -s "$d" install -r "$APK" >/dev/null 2>&1; then
+    ok=""
+    for try in 1 2 3; do
+      out=$("$ADB" -s "$d" install -r "$APK" 2>&1)
+      if echo "$out" | grep -q "Success"; then ok=1; break; fi
+      sleep 3
+    done
+    if [ -n "$ok" ]; then
       echo "[$d] 설치 완료"
     else
-      echo "[$d] 설치 실패"
+      echo "[$d] 설치 실패: $(echo "$out" | tail -n 1)"
       exit 0
     fi
 
@@ -74,6 +80,8 @@ for d in $DEVICES; do
     "$ADB" -s "$d" shell input keyevent KEYCODE_HOME
     echo "[$d] 완료"
   ) &
+  # 한꺼번에 너무 많이 설치하면 실패해서 6대씩 나눠서 설치
+  while [ "$(jobs -rp | wc -l)" -ge 6 ]; do sleep 1; done
 done
 wait
 echo "모든 폰 끝"
