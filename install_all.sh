@@ -61,17 +61,27 @@ for d in $DEVICES; do
     # 화면 캡처 승인 창 안 뜨게 (업데이트해도 유지)
     "$ADB" -s "$d" shell appops set $PKG PROJECT_MEDIA allow >/dev/null 2>&1
 
-    # 접근성 켜기 (다른 앱 접근성은 그대로 유지)
-    cur=$("$ADB" -s "$d" shell settings get secure enabled_accessibility_services | tr -d '\r')
-    case "$cur" in
-      *"$SVC"*) new="" ;;
-      ""|null) new="$SVC" ;;
-      *) new="$cur:$SVC" ;;
-    esac
-    if [ -n "$new" ]; then
-      "$ADB" -s "$d" shell settings put secure enabled_accessibility_services "$new"
+    # 접근성 다시 붙이기: 껐다가 다시 켬 (설정엔 켜져 있는데 실제로 안 붙는 상태 풀기, 다른 앱 접근성은 유지)
+    acc_on() {
+      cur=$("$ADB" -s "$d" shell settings get secure enabled_accessibility_services | tr -d '\r')
+      others=$(echo "$cur" | tr ':' '\n' | grep -v "^$SVC$" | grep -v '^null$' | grep -v '^$' | paste -sd: -)
+      "$ADB" -s "$d" shell settings put secure enabled_accessibility_services "${others:-null}"
+      sleep 1
+      "$ADB" -s "$d" shell settings put secure enabled_accessibility_services "${others:+$others:}$SVC"
+      "$ADB" -s "$d" shell settings put secure accessibility_enabled 1
+    }
+    bound() { sleep 4; "$ADB" -s "$d" shell dumpsys accessibility | tr -d '\r' | sed -n '/bound services/,/}/p' | grep -q "aismart"; }
+    acc_on
+    if ! bound; then
+      # 폰이 '문제 있는 서비스'로 묶어둔 상태 → 앱을 잠깐 비활성화했다가 다시 켜서 풀고 접근성 다시 붙임 (데이터·설정 유지)
+      "$ADB" -s "$d" shell pm disable-user --user 0 $PKG >/dev/null 2>&1
+      sleep 1
+      "$ADB" -s "$d" shell pm enable $PKG >/dev/null 2>&1
+      "$ADB" -s "$d" shell appops set $PKG SYSTEM_ALERT_WINDOW allow >/dev/null 2>&1
+      "$ADB" -s "$d" shell appops set $PKG PROJECT_MEDIA allow >/dev/null 2>&1
+      acc_on
+      if bound; then echo "[$d] 접근성 다시 붙음"; else echo "[$d] 접근성 연결 안 됨 ← 이 폰 확인 필요"; fi
     fi
-    "$ADB" -s "$d" shell settings put secure accessibility_enabled 1
 
     # 일련번호(adb serial)와 고유번호를 앱이 읽을 수 있게 저장
     sn=$("$ADB" -s "$d" shell getprop ril.serialnumber | tr -d '\r')
