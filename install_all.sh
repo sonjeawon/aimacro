@@ -9,7 +9,8 @@
 ADB="${ADB:-adb}"
 APK="${1:-}"
 PKG=com.aismart.macro
-SVC=com.aismart.macro/com.aismart.macro.MacroService
+SVC=com.aismart.macro/com.aismart.macro.MacroService2
+OLD=com.aismart.macro/com.aismart.macro.MacroService
 
 # 파일로 실행했으면 같은 폴더의 aimacro*.apk 중 가장 최신 파일을 자동으로 사용 (이름에 (1) 붙어도 됨)
 if [ -z "$APK" ] && [ -f "${BASH_SOURCE[0]:-}" ]; then
@@ -64,7 +65,7 @@ for d in $DEVICES; do
     # 접근성 다시 붙이기: 껐다가 다시 켬 (설정엔 켜져 있는데 실제로 안 붙는 상태 풀기, 다른 앱 접근성은 유지)
     acc_on() {
       cur=$("$ADB" -s "$d" shell settings get secure enabled_accessibility_services | tr -d '\r')
-      others=$(echo "$cur" | tr ':' '\n' | grep -v "^$SVC$" | grep -v '^null$' | grep -v '^$' | paste -sd: -)
+      others=$(echo "$cur" | tr ':' '\n' | grep -v "^$SVC$" | grep -v "^$OLD$" | grep -v '^null$' | grep -v '^$' | paste -sd: -)
       "$ADB" -s "$d" shell settings put secure enabled_accessibility_services "${others:-null}"
       sleep 1
       "$ADB" -s "$d" shell settings put secure enabled_accessibility_services "${others:+$others:}$SVC"
